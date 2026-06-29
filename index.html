@@ -1,0 +1,1711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LearnRank — Course Discovery</title>
+<style>
+  :root {
+    --bg: #f6f7fb;
+    --surface: #ffffff;
+    --surface-2: #f9fafc;
+    --border: #e7e9f0;
+    --border-strong: #d6d9e4;
+    --text: #14161f;
+    --text-2: #5b6072;
+    --text-3: #8a90a3;
+    --accent: #5b5bf0;
+    --accent-soft: #ecedfe;
+    --accent-700: #4747d6;
+    --shadow-sm: 0 1px 2px rgba(20,22,31,.06), 0 1px 1px rgba(20,22,31,.04);
+    --shadow-md: 0 6px 24px rgba(20,22,31,.08), 0 2px 6px rgba(20,22,31,.05);
+    --shadow-lg: 0 20px 50px rgba(20,22,31,.16);
+    --radius: 16px;
+    --radius-sm: 10px;
+
+    --green: #16a34a; --green-bg: #e8f7ee;
+    --blue: #2563eb;  --blue-bg: #e7eefe;
+    --yellow: #b8890b; --yellow-bg: #fbf2da;
+    --orange: #d2691e; --orange-bg: #fbeada;
+    --red: #dc2626;   --red-bg: #fce8e8;
+
+    --q: #6d5bf0; --p: #2bb3c0; --e: #e0992b; --f: #29a06b; --t: #e0607a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(255,255,255,.85);
+    backdrop-filter: saturate(180%) blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1240px; margin: 0 auto; padding: 14px 24px;
+    display: flex; align-items: center; gap: 18px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; font-weight: 800; font-size: 19px; letter-spacing: -.02em; }
+  .brand .logo {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #6d5bf0, #8b5bf0);
+    display: grid; place-items: center; color: #fff; font-size: 18px;
+    box-shadow: 0 4px 12px rgba(109,91,240,.4);
+  }
+  .brand small { display:block; font-weight: 500; font-size: 11px; color: var(--text-3); letter-spacing: 0; }
+  .topnav { display: flex; align-items: center; gap: 4px; margin-left: 10px; }
+  .topnav a {
+    font-size: 14px; font-weight: 600; color: var(--text-2); padding: 7px 12px;
+    border-radius: 8px; cursor: pointer; transition: .12s; text-decoration: none;
+  }
+  .topnav a:hover { background: var(--surface-2); color: var(--text); }
+  .topnav a.active { color: var(--accent-700); background: var(--accent-soft); }
+  .topbar .spacer { flex: 1; }
+  .pill-link {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 13px; font-weight: 650; color: var(--accent-700);
+    background: var(--accent-soft); padding: 8px 14px; border-radius: 999px;
+    border: 1px solid #dcdcfb; cursor: pointer; transition: .15s;
+  }
+  .pill-link:hover { background: #e2e2fd; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    max-width: 1240px; margin: 0 auto; padding: 32px 24px 8px;
+  }
+  .crumb { font-size: 12.5px; font-weight: 600; color: var(--text-3); margin-bottom: 9px; display: flex; align-items: center; gap: 7px; }
+  .crumb span { opacity: .6; }
+  .hero h1 { font-size: 30px; font-weight: 800; letter-spacing: -.025em; line-height: 1.12; }
+  .hero p { margin-top: 9px; color: var(--text-2); font-size: 15px; max-width: 680px; line-height: 1.55; }
+
+  /* ---------- Search ---------- */
+  .searchrow { max-width: 1240px; margin: 22px auto 0; padding: 0 24px; }
+  .searchbox {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 14px; padding: 4px 6px 4px 16px; box-shadow: var(--shadow-sm);
+    transition: box-shadow .15s, border-color .15s;
+  }
+  .searchbox:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(91,91,240,.12); }
+  .searchbox svg { flex: 0 0 auto; color: var(--text-3); }
+  .searchbox input {
+    flex: 1; border: 0; outline: 0; font-size: 16px; background: transparent;
+    padding: 12px 0; color: var(--text);
+  }
+  .searchbox input::placeholder { color: var(--text-3); }
+  .searchbox .clear {
+    border: 0; background: var(--surface-2); color: var(--text-2); cursor: pointer;
+    padding: 9px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
+  }
+  .searchbox .clear:hover { background: #eef0f5; }
+
+  /* ---------- Layout ---------- */
+  .layout {
+    max-width: 1240px; margin: 22px auto 60px; padding: 0 24px;
+    display: grid; grid-template-columns: 268px 1fr; gap: 26px; align-items: start;
+  }
+
+  /* ---------- Filter sidebar ---------- */
+  .filters {
+    position: sticky; top: 86px;
+    max-height: calc(100vh - 106px); overflow-y: auto;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow-sm);
+    overscroll-behavior: contain;
+  }
+  .filters::-webkit-scrollbar { width: 8px; }
+  .filters::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  .filters::-webkit-scrollbar-track { background: transparent; }
+  .filters .fhead {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;
+  }
+  .filters .fhead h3 { font-size: 15px; font-weight: 750; }
+  .reset {
+    border: 0; background: transparent; color: var(--accent-700);
+    font-size: 12.5px; font-weight: 650; cursor: pointer;
+  }
+  .reset:hover { text-decoration: underline; }
+  .fgroup { padding: 16px 0; border-top: 1px solid var(--border); }
+  .fgroup:first-of-type { border-top: 0; }
+  .fgroup > label.fttl {
+    display: block; font-size: 12px; font-weight: 700; text-transform: uppercase;
+    letter-spacing: .05em; color: var(--text-3); margin-bottom: 11px;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    border: 1px solid var(--border-strong); background: var(--surface);
+    color: var(--text-2); font-size: 13px; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px; cursor: pointer; transition: .12s;
+    user-select: none;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent-700); }
+  .chip.active {
+    background: var(--accent); border-color: var(--accent); color: #fff;
+    box-shadow: 0 2px 8px rgba(91,91,240,.3);
+  }
+  .selectish {
+    width: 100%; border: 1px solid var(--border-strong); border-radius: 10px;
+    padding: 9px 11px; font-size: 14px; color: var(--text); background: var(--surface);
+    font-weight: 600; cursor: pointer; outline: none;
+  }
+  .selectish:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,91,240,.12); }
+  .toggle {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    cursor: pointer; padding: 4px 0;
+  }
+  .toggle .tlabel { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .toggle .tsub { font-size: 11.5px; color: var(--text-3); font-weight: 500; }
+  .switch {
+    width: 40px; height: 23px; border-radius: 999px; background: var(--border-strong);
+    position: relative; transition: .18s; flex: 0 0 auto;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 19px; height: 19px;
+    border-radius: 50%; background: #fff; transition: .18s; box-shadow: var(--shadow-sm);
+  }
+  .toggle.on .switch { background: var(--accent); }
+  .toggle.on .switch::after { left: 19px; }
+
+  /* ---------- Results header ---------- */
+  .results-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 14px; margin-bottom: 16px; flex-wrap: wrap;
+  }
+  .results-head .count { font-size: 14px; color: var(--text-2); font-weight: 600; }
+  .results-head .count b { color: var(--text); }
+  .sortwrap { display: flex; align-items: center; gap: 9px; }
+  .sortwrap label { font-size: 13px; color: var(--text-3); font-weight: 600; }
+  .sortwrap select {
+    border: 1px solid var(--border-strong); background: var(--surface);
+    border-radius: 10px; padding: 9px 34px 9px 12px; font-size: 14px; font-weight: 650;
+    color: var(--text); cursor: pointer; outline: none; box-shadow: var(--shadow-sm);
+    appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%235b6072' stroke-width='3'><path d='M6 9l6 6 6-6'/></svg>");
+    background-repeat: no-repeat; background-position: right 12px center;
+  }
+  .sortwrap select:focus { border-color: var(--accent); }
+  .active-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; }
+  .active-filters:empty { display: none; }
+  .af-label { font-size: 12.5px; font-weight: 700; color: var(--text-3); margin-right: 2px; }
+  .afilter {
+    display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 650;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+    padding: 6px 8px 6px 12px; border-radius: 999px; box-shadow: var(--shadow-sm);
+  }
+  .afilter button {
+    border: 0; background: var(--surface-2); color: var(--text-2); cursor: pointer;
+    font-size: 13px; line-height: 1; padding: 0; width: 18px; height: 18px; border-radius: 50%;
+    display: grid; place-items: center; transition: .12s;
+  }
+  .afilter button:hover { background: var(--red-bg); color: var(--red); }
+  .af-clear {
+    border: 0; background: transparent; color: var(--accent-700); cursor: pointer;
+    font-size: 12.5px; font-weight: 700; padding: 4px 6px; border-radius: 7px;
+  }
+  .af-clear:hover { background: var(--accent-soft); }
+
+  /* ---------- Grid + cards ---------- */
+  .grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px;
+    align-items: start;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); box-shadow: var(--shadow-sm);
+    display: flex; flex-direction: column; overflow: hidden;
+    transition: transform .16s, box-shadow .16s, border-color .16s;
+  }
+  .card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+  .card-top { padding: 15px 16px 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .cat-tag {
+    font-size: 11.5px; font-weight: 700; color: var(--accent-700);
+    background: var(--accent-soft); padding: 4px 9px; border-radius: 7px; letter-spacing: .01em;
+  }
+  .diff-tag { font-size: 11.5px; font-weight: 650; color: var(--text-3); }
+  .status-pill {
+    font-size: 10.5px; font-weight: 750; padding: 3px 8px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: .03em;
+  }
+  .status-pill.new { color:#0a7d57; background:#dff3ea; }
+  .status-pill.limited { color:#9a6a08; background:#fbf0d6; }
+  .status-pill.flagged { color:#b42318; background:#fde4e1; }
+  .status-pill.foryou { color:#5b3bd6; background:#ece9ff; }
+
+  /* ---------- Personalization ---------- */
+  .foryou-line { margin-top:11px; font-size:12px; font-weight:700; color:var(--accent-700); display:flex; align-items:center; gap:6px; }
+  .search-note { font-size:13.5px; color:var(--text-2); margin-bottom:14px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 13px; }
+  .search-note:empty { display:none; }
+  .search-note b { color:var(--text); }
+  .search-note button { border:0;background:transparent;color:var(--accent-700);font-weight:700;cursor:pointer;text-decoration:underline;padding:0;font-size:13.5px; }
+  .profile-box { margin-top:11px; background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:11px; }
+  .profile-box .pid { display:flex; align-items:center; gap:9px; }
+  .profile-box .pav { width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#6d5bf0,#c05bf0);color:#fff;display:grid;place-items:center;font-size:12px;font-weight:800;flex:0 0 auto; }
+  .profile-box .pname { font-size:13px; font-weight:750; line-height:1.2; }
+  .profile-box .ptrack { font-size:11px; color:var(--text-3); font-weight:600; }
+  .profile-box .pchips { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+  .profile-box .pchip { font-size:10.5px; font-weight:650; color:var(--accent-700); background:var(--accent-soft); border:1px solid #dcdcfb; padding:3px 7px; border-radius:999px; }
+  .datalink { margin-top:11px; border:0; background:transparent; color:var(--accent-700); font-size:12.5px; font-weight:700; cursor:pointer; padding:0; display:inline-flex; align-items:center; gap:5px; }
+  .datalink:hover { text-decoration:underline; }
+  .why-personal { margin-top:13px; padding:12px; background:#f3f1ff; border:1px solid #e2ddfb; border-radius:11px; font-size:12px; color:var(--text-2); line-height:1.55; }
+  .why-personal .wph { font-weight:750; color:var(--accent-700); display:flex; justify-content:space-between; margin-bottom:5px; font-size:12.5px; }
+
+  /* data modal helpers */
+  .data-table { width:100%; border-collapse:collapse; margin-top:4px; }
+  .data-table td { padding:10px 0; border-top:1px solid var(--border); font-size:12.5px; vertical-align:top; color:var(--text-2); line-height:1.45; }
+  .data-table td:first-child { font-weight:750; color:var(--text); white-space:nowrap; padding-right:14px; width:33%; }
+  .data-table tr:first-child td { border-top:0; }
+  .phase-row { display:flex; gap:11px; align-items:flex-start; padding:8px 0; }
+  .phase-num { width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent-700);font-size:11px;font-weight:800;display:grid;place-items:center;flex:0 0 auto; }
+  .phase-row.live .phase-num { background:var(--green-bg); color:var(--green); }
+  .phase-row .pt { font-size:12.5px; color:var(--text-2); line-height:1.45; }
+  .phase-row .pt b { font-weight:750; color:var(--text); }
+  .phase-row .pt .tag { font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; margin-left:6px; padding:2px 6px; border-radius:5px; }
+  .phase-row.live .pt .tag { background:var(--green-bg); color:var(--green); }
+  .phase-row .pt .tag.next { background:var(--accent-soft); color:var(--accent-700); }
+  .privacy-note { margin-top:14px; font-size:12px; color:var(--text-3); background:var(--surface-2); border-radius:9px; padding:11px; line-height:1.5; }
+
+  /* ---------- Comparison insight banner ---------- */
+  .insight {
+    display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px;
+    background: linear-gradient(135deg,#f1f0ff,#fdf0fb); border: 1px solid #e4e0fb;
+    border-radius: 14px; padding: 14px 16px;
+  }
+  .insight:empty { display: none; }
+  .insight .ic { font-size: 18px; flex: 0 0 auto; margin-top: 1px; }
+  .insight .it { font-size: 13px; color: var(--text-2); line-height: 1.5; }
+  .insight .it b { color: var(--text); font-weight: 750; }
+  .insight .it .hl { color: var(--accent-700); font-weight: 750; }
+
+  /* ---------- Weight tuning panel ---------- */
+  .tune-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border-strong); background: var(--surface); box-shadow: var(--shadow-sm);
+    border-radius: 10px; padding: 9px 13px; font-size: 13.5px; font-weight: 650; cursor: pointer; color: var(--text);
+  }
+  .tune-btn:hover { border-color: var(--accent); color: var(--accent-700); }
+  .tune-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-700); }
+  .weights-panel {
+    overflow: hidden; max-height: 0; transition: max-height .3s ease, margin .3s ease, opacity .2s; opacity: 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+  .weights-panel.open { max-height: 520px; opacity: 1; margin-bottom: 18px; }
+  .wp-inner { padding: 18px 20px; }
+  .wp-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+  .wp-head h3 { font-size: 15px; font-weight: 750; }
+  .wp-head p { font-size: 12.5px; color: var(--text-2); margin-top: 3px; max-width: 560px; line-height: 1.5; }
+  .wp-reset { border: 0; background: var(--surface-2); color: var(--text-2); font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 7px 11px; border-radius: 8px; white-space: nowrap; }
+  .wp-reset:hover { background: #eef0f5; }
+  .wp-grid { margin-top: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 14px 22px; }
+  .wrow .wlbl { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700; margin-bottom: 7px; }
+  .wrow .wlbl .wname { display: flex; align-items: center; gap: 7px; }
+  .wrow .wlbl .wdot { width: 9px; height: 9px; border-radius: 3px; }
+  .wrow .wlbl .wval { font-weight: 800; color: var(--accent-700); }
+  .wrow input[type=range]{ -webkit-appearance:none; appearance:none; width:100%; height:6px; border-radius:999px; background:#e3e5ee; outline:none; cursor:pointer; }
+  .wrow input[type=range]::-webkit-slider-thumb{ -webkit-appearance:none; appearance:none; width:18px; height:18px; border-radius:50%; background:var(--accent); border:2px solid #fff; box-shadow: var(--shadow-sm); cursor:pointer; }
+  .wrow input[type=range]::-moz-range-thumb{ width:18px; height:18px; border:2px solid #fff; border-radius:50%; background:var(--accent); cursor:pointer; }
+  .wp-foot { margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-3); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .wp-foot .ftag { font-weight: 700; color: var(--text-2); }
+  .wp-presets { display: flex; gap: 7px; flex-wrap: wrap; }
+  .wp-preset { border:1px solid var(--border-strong); background:var(--surface); color:var(--text-2); font-size:12px; font-weight:650; padding:5px 10px; border-radius:999px; cursor:pointer; }
+  .wp-preset:hover { border-color: var(--accent); color: var(--accent-700); }
+
+  .card-body { padding: 12px 16px 0; flex: 1; }
+  .card h3 { font-size: 16.5px; font-weight: 750; letter-spacing: -.01em; line-height: 1.3; min-height: 43px; }
+
+  /* recommendation banner */
+  .rec-banner {
+    margin-top: 13px; display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 11px; border: 1px solid;
+  }
+  .rec-score { font-size: 18px; font-weight: 850; line-height: 1; white-space: nowrap; }
+  .rec-score small { font-size: 11px; font-weight: 700; opacity: .65; }
+  .rec-sep { width: 1px; height: 22px; background: currentColor; opacity: .22; }
+  .rec-level { font-size: 12.5px; font-weight: 750; line-height: 1.2; flex: 1; }
+  .rec-info {
+    width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid currentColor;
+    font-size: 11px; font-weight: 800; display: grid; place-items: center; cursor: pointer;
+    opacity: .6; flex: 0 0 auto; transition: opacity .12s;
+  }
+  .rec-info:hover { opacity: 1; }
+  .instructor { margin-top: 7px; display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--text-2); font-weight: 600; }
+  .avatar {
+    width: 24px; height: 24px; border-radius: 50%; flex: 0 0 auto;
+    display: grid; place-items: center; color: #fff; font-size: 11px; font-weight: 700;
+  }
+  .verified {
+    display: inline-flex; align-items: center; gap: 3px; color: var(--blue);
+    font-size: 11.5px; font-weight: 700;
+  }
+  .verified svg { width: 13px; height: 13px; }
+
+  .rating-row { margin-top: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .stars { display: inline-flex; gap: 1px; }
+  .stars svg { width: 15px; height: 15px; }
+  .rating-num { font-weight: 800; font-size: 14px; color: var(--text); }
+  .reviews-num { font-size: 12.5px; color: var(--text-3); font-weight: 600; }
+
+  .stats {
+    margin-top: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    border-top: 1px solid var(--border); padding-top: 13px;
+  }
+  .stat { text-align: left; }
+  .stat .sk { font-size: 10.5px; color: var(--text-3); font-weight: 650; text-transform: uppercase; letter-spacing: .03em; }
+  .stat .sv { font-size: 14.5px; font-weight: 750; color: var(--text); margin-top: 2px; }
+  .stat .sv small { font-weight: 600; font-size: 11px; color: var(--text-3); }
+
+  .card-foot { padding: 13px 16px 16px; }
+  .why-btn {
+    width: 100%; border: 1px dashed var(--border-strong); background: var(--surface-2);
+    color: var(--text-2); font-size: 13px; font-weight: 700; cursor: pointer;
+    padding: 10px; border-radius: 11px; transition: .14s;
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+  }
+  .why-btn:hover { border-color: var(--accent); color: var(--accent-700); background: var(--accent-soft); }
+  .why-formula {
+    font-size: 11.5px; color: var(--text-3); font-weight: 600; margin-bottom: 13px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    line-height: 1.45;
+  }
+  .why-formula b { color: var(--text-2); }
+
+  .score-line { margin-bottom: 12px; }
+  .score-line:last-child { margin-bottom: 0; }
+  .sl-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+  .sl-name { font-size: 12.5px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; }
+  .sl-name .dot { width: 9px; height: 9px; border-radius: 3px; flex: 0 0 auto; }
+  .sl-name .wt { font-size: 10.5px; font-weight: 650; color: var(--text-3); }
+  .sl-val { font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .sl-val small { font-weight: 600; color: var(--text-3); font-size: 10.5px; }
+  .bar { height: 7px; background: #e8eaf1; border-radius: 999px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; border-radius: 999px; transition: width .5s ease; }
+  .sl-note { font-size: 11px; color: var(--text-3); margin-top: 4px; font-weight: 500; line-height: 1.4; }
+
+  .why-total {
+    margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .why-total .wt-l { font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+  .why-total .wt-r { font-size: 20px; font-weight: 850; }
+  .why-expl {
+    margin-top: 11px; font-size: 12px; color: var(--text-2); line-height: 1.5;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 10px 11px;
+  }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    grid-column: 1/-1; text-align: center; padding: 70px 20px; color: var(--text-3);
+  }
+  .empty .em-icon { font-size: 40px; margin-bottom: 10px; }
+  .empty h3 { color: var(--text-2); font-size: 17px; margin-bottom: 6px; }
+
+  /* ---------- Methodology modal ---------- */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(20,22,31,.55); backdrop-filter: blur(3px);
+    z-index: 100; display: none; align-items: center; justify-content: center; padding: 24px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 18px; max-width: 620px; width: 100%;
+    max-height: 86vh; overflow-y: auto; box-shadow: var(--shadow-lg);
+  }
+  .modal-head {
+    position: sticky; top: 0; background: var(--surface); padding: 22px 24px 14px;
+    border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .modal-head h2 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; }
+  .modal-head p { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+  .modal-close { border: 0; background: var(--surface-2); width: 32px; height: 32px; border-radius: 9px; cursor: pointer; font-size: 18px; color: var(--text-2); flex: 0 0 auto; }
+  .modal-close:hover { background: #eef0f5; }
+  .modal-body { padding: 20px 24px 26px; }
+  .formula-box {
+    background: linear-gradient(135deg,#f1f0ff,#fbf0ff); border: 1px solid #e4e0fb;
+    border-radius: 12px; padding: 16px; font-size: 13.5px; font-weight: 650; color: var(--text);
+    line-height: 1.7; text-align: center;
+  }
+  .factor-grid { margin-top: 18px; display: flex; flex-direction: column; gap: 11px; }
+  .factor {
+    display: flex; gap: 13px; align-items: flex-start; padding: 13px;
+    border: 1px solid var(--border); border-radius: 12px;
+  }
+  .factor .fbadge { width: 46px; height: 46px; border-radius: 11px; flex: 0 0 auto; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; }
+  .factor h4 { font-size: 14px; font-weight: 750; display: flex; align-items: center; gap: 8px; }
+  .factor h4 .pct { font-size: 11.5px; font-weight: 700; color: var(--text-3); background: var(--surface-2); padding: 2px 7px; border-radius: 6px; }
+  .factor p { font-size: 12.5px; color: var(--text-2); margin-top: 3px; line-height: 1.45; }
+  .legend { margin-top: 20px; }
+  .legend h4 { font-size: 13px; font-weight: 750; margin-bottom: 10px; }
+  .legend-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; font-size: 13px; }
+  .legend-dot { width: 14px; height: 14px; border-radius: 5px; flex: 0 0 auto; }
+  .legend-row b { font-weight: 700; }
+  .legend-row span { color: var(--text-2); }
+
+  footer.pagefoot { max-width: 1240px; margin: 0 auto; padding: 0 24px 50px; color: var(--text-3); font-size: 12.5px; text-align: center; line-height: 1.55; }
+  footer.pagefoot button { border:0; background:transparent; color:var(--accent-700); font-weight:700; cursor:pointer; font-size:12.5px; padding:0; }
+  footer.pagefoot button:hover { text-decoration:underline; }
+
+  /* ---------- Demo disclaimer ---------- */
+  .demo-banner {
+    background: linear-gradient(90deg,#f3f1ff,#fdf4ff);
+    border-bottom: 1px solid #e4e0fb;
+    font-size: 13px; color: var(--text-2); line-height: 1.45;
+  }
+  .demo-banner.hidden { display: none; }
+  .demo-inner {
+    max-width: 1240px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: flex-start; gap: 12px;
+  }
+  .demo-badge {
+    flex: 0 0 auto; font-size: 10.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--accent-700); background: var(--accent-soft);
+    border: 1px solid #dcdcfb; padding: 4px 8px; border-radius: 6px; margin-top: 1px;
+  }
+  .demo-text { flex: 1; }
+  .demo-text b { color: var(--text); font-weight: 750; }
+  .demo-text button {
+    border: 0; background: transparent; color: var(--accent-700); font-weight: 700;
+    cursor: pointer; padding: 0; font-size: 13px; text-decoration: underline;
+  }
+  .demo-dismiss {
+    flex: 0 0 auto; border: 0; background: transparent; color: var(--text-3);
+    cursor: pointer; font-size: 18px; line-height: 1; padding: 2px 4px; border-radius: 6px;
+  }
+  .demo-dismiss:hover { background: rgba(0,0,0,.05); color: var(--text); }
+  .case-badge {
+    font-size: 11px; font-weight: 750; color: var(--accent-700); background: var(--accent-soft);
+    border: 1px solid #dcdcfb; padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .demo-tag {
+    display: inline-block; font-size: 9.5px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--text-3); background: var(--surface-2);
+    border: 1px solid var(--border); padding: 2px 6px; border-radius: 5px; margin-left: 6px;
+    vertical-align: middle;
+  }
+  .demo-list { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--text-2); line-height: 1.55; }
+  .demo-list li { margin: 4px 0; }
+  .demo-list b { color: var(--text); }
+
+  /* ---------- Profile menu ---------- */
+  .profile-wrap { position: relative; margin-left: 4px; }
+  .profile-btn {
+    display: flex; align-items: center; gap: 8px;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    border-radius: 999px; padding: 4px 12px 4px 4px; cursor: pointer;
+    box-shadow: var(--shadow-sm); transition: .15s;
+  }
+  .profile-btn:hover { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,91,240,.1); }
+  .profile-btn.open { border-color: var(--accent); background: var(--accent-soft); }
+  .profile-av {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg,#6d5bf0,#c05bf0); color: #fff;
+    display: grid; place-items: center; font-size: 12px; font-weight: 800;
+  }
+  .profile-name { font-size: 13px; font-weight: 700; color: var(--text); line-height: 1.1; text-align: left; }
+  .profile-role { font-size: 10.5px; font-weight: 600; color: var(--text-3); display: block; }
+  .profile-menu {
+    position: absolute; top: calc(100% + 8px); right: 0; width: 280px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+    border-radius: 14px; box-shadow: var(--shadow-lg); padding: 14px;
+    display: none; z-index: 60;
+  }
+  .profile-menu.show { display: block; }
+  .profile-menu-head { display: flex; gap: 11px; align-items: center; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .profile-menu-head .profile-av { width: 40px; height: 40px; font-size: 14px; }
+  .profile-menu .pm-title { font-size: 11px; font-weight: 750; text-transform: uppercase; letter-spacing: .04em; color: var(--text-3); margin: 12px 0 6px; }
+  .profile-menu .pm-row { font-size: 12px; color: var(--text-2); line-height: 1.45; margin-bottom: 4px; }
+  .profile-menu .pm-row b { color: var(--text); font-weight: 700; }
+  .profile-menu .pchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .profile-menu .pchip { font-size: 10.5px; font-weight: 650; color: var(--accent-700); background: var(--accent-soft); border: 1px solid #dcdcfb; padding: 3px 7px; border-radius: 999px; }
+  .profile-menu-actions { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+  .profile-menu-actions button {
+    width: 100%; border: 1px solid var(--border-strong); background: var(--surface-2);
+    border-radius: 10px; padding: 9px 12px; font-size: 12.5px; font-weight: 700;
+    color: var(--text); cursor: pointer; text-align: left; transition: .12s;
+  }
+  .profile-menu-actions button:hover { border-color: var(--accent); color: var(--accent-700); background: var(--accent-soft); }
+  .profile-menu-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; text-align: center; }
+  .profile-menu-actions button.primary:hover { background: var(--accent-700); }
+  .profile-menu-actions button.primary.on { background: var(--green); border-color: var(--green); }
+  @media (max-width: 720px) {
+    .profile-name, .profile-role { display: none; }
+    .profile-btn { padding: 4px; border-radius: 50%; }
+  }
+
+  /* ---------- Responsive ---------- */
+  .filter-toggle-mobile { display: none; }
+  @media (max-width: 940px) {
+    .layout { grid-template-columns: 1fr; }
+    .filters {
+      position: fixed; inset: 0; top: auto; bottom: 0; max-height: 84vh; overflow-y: auto;
+      border-radius: 20px 20px 0 0; z-index: 90; transform: translateY(101%); transition: transform .25s;
+      box-shadow: var(--shadow-lg);
+    }
+    .filters.mobile-open { transform: translateY(0); }
+    .filter-toggle-mobile {
+      display: inline-flex; align-items: center; gap: 7px;
+      border: 1px solid var(--border-strong); background: var(--surface); box-shadow: var(--shadow-sm);
+      border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 700; cursor: pointer; color: var(--text);
+    }
+    .filters .close-mobile { display: block; }
+  }
+  @media (min-width: 941px) { .filters .close-mobile { display: none; } }
+  @media (max-width: 560px) {
+    .hero h1 { font-size: 27px; }
+    .hero { padding-top: 28px; }
+    .grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <span>LearnRank<small>Course discovery prototype</small></span>
+    </div>
+    <span class="case-badge">PM case study</span>
+    <div class="spacer"></div>
+    <button class="pill-link" id="demoBtn" style="margin-right:8px">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 12h8M12 8v8"/></svg>
+      About this demo
+    </button>
+    <button class="pill-link" id="methodBtn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+      How recommendations work
+    </button>
+    <div class="profile-wrap">
+      <button class="profile-btn" id="profileBtn" aria-label="Your profile">
+        <span class="profile-av" id="profileAv">AM</span>
+        <span>
+          <span class="profile-name" id="profileName">Alex Morgan</span>
+          <span class="profile-role" id="profileRole">Aspiring PM</span>
+        </span>
+      </button>
+      <div class="profile-menu" id="profileMenu">
+        <div class="profile-menu-head">
+          <span class="profile-av">AM</span>
+          <div>
+            <div class="profile-name" style="display:block">Alex Morgan</div>
+            <div class="profile-role" style="display:block">Aspiring Product Manager</div>
+          </div>
+        </div>
+        <div class="pm-title">Signals powering recommendations</div>
+        <div class="pm-row"><b>Interests</b> — categories you've explored</div>
+        <div class="pchips" id="profileMenuChips"></div>
+        <div class="pm-row" style="margin-top:8px"><b>Search history</b> — product, strategy, roadmap, agile, ux</div>
+        <div class="pm-row"><b>Peers like you</b> — 4 courses in common with similar learners</div>
+        <div class="profile-menu-actions">
+          <button class="primary" id="profilePersonalizeBtn">Personalize results for me</button>
+          <button id="profileDataBtn">How we use your data</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="demo-banner" id="demoBanner">
+  <div class="demo-inner">
+    <span class="demo-badge">Demo</span>
+    <div class="demo-text">
+      <b>Product Management case study prototype.</b> The ranking model, filters, and edge-case logic are real — sample courses and a mock learner profile are for illustration. Some UI (weight tuning, insight banners) is added purely so you can see <em>how</em> the system thinks during this walkthrough. <button id="demoLearnMore">What's real vs. demo-only →</button>
+    </div>
+    <button class="demo-dismiss" id="demoDismiss" aria-label="Dismiss">×</button>
+  </div>
+</div>
+
+<section class="hero">
+  <div class="crumb">Case study<span>›</span>Course discovery</div>
+  <h1>Which course should I take?</h1>
+  <p>A two-layer answer: <b>ranking</b> finds the best courses for everyone (quality, popularity, engagement, freshness, trust) — then <b>recommendations</b> make results relevant for each learner. Try Recommended sort, open any score breakdown, or toggle Personalize for me.</p>
+</section>
+
+<div class="searchrow">
+  <div class="searchbox">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input id="search" type="text" placeholder="Search courses, topics, or instructors…" autocomplete="off" />
+    <button class="clear" id="clearSearch" style="display:none">Clear</button>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- Filters -->
+  <aside class="filters" id="filters">
+    <div class="fhead">
+      <h3>Filters</h3>
+      <button class="reset" id="resetFilters">Reset all</button>
+    </div>
+
+    <div class="fgroup">
+      <label class="fttl">For you</label>
+      <div class="toggle" id="personalizeToggle">
+        <div>
+          <div class="tlabel">Personalize for me <span class="demo-tag" style="margin-left:4px">Mock user</span></div>
+          <div class="tsub">Sample learner profile — re-ranks around their goals</div>
+        </div>
+        <div class="switch"></div>
+      </div>
+      <div class="profile-box" id="profileBox" hidden></div>
+      <button class="datalink" id="dataBtn">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a10 10 0 100 20 10 10 0 000-20z"/><path d="M12 16v-4M12 8h.01"/></svg>
+        How we use your data
+      </button>
+    </div>
+
+    <div class="fgroup">
+      <label class="fttl">Category</label>
+      <div class="chips" id="catChips"></div>
+    </div>
+
+    <div class="fgroup">
+      <label class="fttl">Difficulty</label>
+      <div class="chips" id="diffChips"></div>
+    </div>
+
+    <div class="fgroup">
+      <label class="fttl">Duration</label>
+      <div class="chips" id="durChips"></div>
+    </div>
+
+    <div class="fgroup">
+      <label class="fttl">Minimum rating</label>
+      <select class="selectish" id="minRating">
+        <option value="0">Any rating</option>
+        <option value="4.0">4.0 &amp; up</option>
+        <option value="4.5">4.5 &amp; up</option>
+        <option value="4.7">4.7 &amp; up</option>
+        <option value="4.9">4.9 &amp; up</option>
+      </select>
+    </div>
+
+    <div class="fgroup">
+      <label class="fttl">Trust &amp; recency</label>
+      <div class="toggle" id="verifiedToggle">
+        <div>
+          <div class="tlabel">Verified instructor only</div>
+          <div class="tsub">Identity &amp; review-authenticity checked</div>
+        </div>
+        <div class="switch"></div>
+      </div>
+      <div style="height:10px"></div>
+      <div class="toggle" id="recentToggle">
+        <div>
+          <div class="tlabel">Recently updated</div>
+          <div class="tsub">Refreshed in the last 90 days</div>
+        </div>
+        <div class="switch"></div>
+      </div>
+    </div>
+
+    <button class="why-btn close-mobile" id="applyMobile" style="margin-top:6px">Show results</button>
+  </aside>
+
+  <!-- Results -->
+  <main>
+    <div class="results-head">
+      <div class="count" id="count"></div>
+      <div class="sortwrap">
+        <button class="filter-toggle-mobile" id="openFilters">⚙ Filters</button>
+        <button class="tune-btn" id="tuneBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>
+          Tune the model<span class="demo-tag">Demo</span>
+        </button>
+        <label for="sort">Sort by</label>
+        <select id="sort">
+          <option value="recommended">Recommended</option>
+          <option value="rating">Highest Rated</option>
+          <option value="popular">Most Popular</option>
+          <option value="engaged">Most Engaged</option>
+          <option value="newest">Newest</option>
+          <option value="reviewed">Most Reviewed</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Weight tuning panel -->
+    <div class="weights-panel" id="weightsPanel">
+      <div class="wp-inner">
+        <div class="wp-head">
+          <div>
+            <h3>Tune the ranking model <span class="demo-tag">Demo only</span></h3>
+            <p>Not a production feature — included so stakeholders can see how weight changes affect ranking during a live session. In production, weights would be tuned via A/B tests, not exposed to learners.</p>
+          </div>
+          <button class="wp-reset" id="wpReset">Reset to default</button>
+        </div>
+        <div class="wp-grid" id="wpGrid"></div>
+        <div class="wp-foot">
+          <span class="ftag">Try a hypothesis:</span>
+          <div class="wp-presets" id="wpPresets"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="search-note" id="searchNote"></div>
+    <div class="insight" id="insight"></div>
+    <div class="active-filters" id="activeFilters"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<footer class="pagefoot">
+  LearnRank · PM case study prototype · 18 sample courses ·
+  <button id="demoFootBtn">About this demo</button>
+</footer>
+
+<!-- About this demo modal -->
+<div class="modal-overlay" id="demoModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2>About this demo</h2>
+        <p>What is real product logic vs. what is here purely for transparency in this session.</p>
+      </div>
+      <button class="modal-close" id="demoClose">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-2);line-height:1.55;margin-bottom:4px">This is an interactive prototype built for a <b>Product Management case study</b>. It shows how I think about discovery, ranking fairness, and scaling into personalization — not a shipped product.</p>
+
+      <h4 style="font-size:13px;font-weight:750;margin:16px 0 6px">Real logic (the core idea)</h4>
+      <ul class="demo-list">
+        <li><b>Multi-signal ranking</b> — Quality 40%, Popularity 25%, Engagement 15%, Freshness 10%, Trust 10%</li>
+        <li><b>Bayesian quality</b> — a 5.0 from few reviews does not beat a 4.8 backed by thousands</li>
+        <li><b>Anti-manipulation</b> — fake reviews discount quality and trust</li>
+        <li><b>Filtering, sorting, fuzzy search</b> — all functional</li>
+        <li><b>"Why is this recommended?"</b> — per-course score breakdown with plain-language explanation</li>
+      </ul>
+
+      <h4 style="font-size:13px;font-weight:750;margin:16px 0 6px">Demo-only (for transparency in this walkthrough)</h4>
+      <ul class="demo-list">
+        <li><b>Sample course data</b> — 18 fictional courses designed to show edge cases (new, outdated, flagged, limited reviews)</li>
+        <li><b>Mock learner "Alex Morgan"</b> — personalization uses a fixed profile, not real user data</li>
+        <li><b>"Tune the model" panel</b> — live weight sliders for stakeholder demos; production would A/B test internally</li>
+        <li><b>Insight banner</b> — compares rating-only vs. recommended sort to explain the model's value</li>
+        <li><b>Phases 3–4 previews</b> — collaborative filtering and semantic search are roadmap concepts, not live ML</li>
+      </ul>
+
+      <div class="privacy-note" style="margin-top:16px"><b>Why include demo-only features?</b> Recruiters and stakeholders can't see Bayesian math or A/B test plans — but they <em>can</em> watch a 5-star course drop when you switch sorts, or read why a course ranked where it did. Transparency sells the thinking.</div>
+    </div>
+  </div>
+</div>
+
+<!-- Methodology modal -->
+<div class="modal-overlay" id="methodModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2>How the ranking works</h2>
+        <p>A weighted, multi-signal model designed to surface valuable courses fairly.</p>
+      </div>
+      <button class="modal-close" id="closeModal">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="formula-box">
+        Final Score =<br>
+        0.40 × Quality + 0.25 × Popularity + 0.15 × Engagement<br>+ 0.10 × Freshness + 0.10 × Trust
+        <div style="font-size:11.5px;font-weight:600;color:var(--text-2);margin-top:9px;opacity:.85">These weights are an initial hypothesis — tune them live via “Tune the model” and validate with A/B testing.</div>
+      </div>
+      <div class="factor-grid">
+        <div class="factor">
+          <div class="fbadge" style="background:var(--q)">40%</div>
+          <div><h4>Quality <span class="pct">strongest signal</span></h4>
+          <p>Rating adjusted for review volume (Bayesian) <em>and</em> review authenticity. A 5.0 from 3 learners is pulled toward the global mean, and fake/low-authenticity reviews are discounted — so neither can outrank a 4.8 backed by thousands of genuine reviews.</p></div>
+        </div>
+        <div class="factor">
+          <div class="fbadge" style="background:var(--p)">25%</div>
+          <div><h4>Popularity <span class="pct">market validation</span></h4>
+          <p>Enrolled learners on a log scale — confirms that perceived quality holds up at scale.</p></div>
+        </div>
+        <div class="factor">
+          <div class="fbadge" style="background:var(--e)">15%</div>
+          <div><h4>Engagement <span class="pct">proven outcomes</span></h4>
+          <p>Completion rate — evidence learners actually finish and find value, not just enroll.</p></div>
+        </div>
+        <div class="factor">
+          <div class="fbadge" style="background:var(--f)">10%</div>
+          <div><h4>Freshness <span class="pct">recency</span></h4>
+          <p>Decays from the last update date. New courses get a fair cold-start opportunity; outdated ones fade.</p></div>
+        </div>
+        <div class="factor">
+          <div class="fbadge" style="background:var(--t)">10%</div>
+          <div><h4>Trust <span class="pct">integrity</span></h4>
+          <p>Verified instructor status + review-authenticity checks reduce the impact of manipulation.</p></div>
+        </div>
+      </div>
+      <div class="legend">
+        <h4>Recommendation strength</h4>
+        <div class="legend-row"><span class="legend-dot" style="background:var(--green)"></span><b>90–100</b> <span>· Highly Recommended</span></div>
+        <div class="legend-row"><span class="legend-dot" style="background:var(--blue)"></span><b>75–89</b> <span>· Strong Match</span></div>
+        <div class="legend-row"><span class="legend-dot" style="background:var(--yellow)"></span><b>60–74</b> <span>· Good Option</span></div>
+        <div class="legend-row"><span class="legend-dot" style="background:var(--orange)"></span><b>40–59</b> <span>· Moderate Relevance</span></div>
+        <div class="legend-row"><span class="legend-dot" style="background:var(--red)"></span><b>Below 40</b> <span>· Low Relevance</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Per-course recommendation breakdown modal -->
+<div class="modal-overlay" id="whyModal">
+  <div class="modal" style="max-width:480px">
+    <div class="modal-head">
+      <div>
+        <h2 id="whyTitle">Why is this recommended?</h2>
+        <p id="whySub"></p>
+      </div>
+      <button class="modal-close" id="whyClose">×</button>
+    </div>
+    <div class="modal-body" id="whyBody"></div>
+  </div>
+</div>
+
+<!-- Data & personalization modal -->
+<div class="modal-overlay" id="dataModal">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <h2>How we personalize — data &amp; privacy</h2>
+        <p>Ranking finds the best courses. Personalization finds the best courses <em>for you</em>.</p>
+      </div>
+      <button class="modal-close" id="dataClose">×</button>
+    </div>
+    <div class="modal-body">
+      <h4 style="font-size:13px;font-weight:750;margin-bottom:2px">Signals we collect (with consent)</h4>
+      <table class="data-table">
+        <tr><td>Cookies &amp; session</td><td>Anonymous device/session id to remember activity before sign-in and stitch a journey.</td></tr>
+        <tr><td>Historical interests</td><td>Categories viewed, enrolled, and completed — the strongest signal of what you'll want next.</td></tr>
+        <tr><td>Profile settings</td><td>Stated role, goals and skill level (e.g. "aspiring PM") to seed recommendations on day one.</td></tr>
+        <tr><td>Keywords used</td><td>Search terms and filters applied — captures intent in your own words.</td></tr>
+        <tr><td>Client metadata</td><td>Device, language, locale and referrer to fit format and surface relevant content.</td></tr>
+      </table>
+
+      <h4 style="font-size:13px;font-weight:750;margin:18px 0 4px">Where it lives (in-house)</h4>
+      <p style="font-size:12.5px;color:var(--text-2);line-height:1.5">A <b>profile store</b> holds durable preferences; an <b>event stream</b> logs behavior in real time. Both are first-party and encrypted — we build the engine in-house, so data is never sold or sent to third-party ad networks.</p>
+
+      <h4 style="font-size:13px;font-weight:750;margin:18px 0 6px">The recommendation engine — phased roadmap</h4>
+      <div class="phase-row live"><div class="phase-num">1</div><div class="pt"><b>Content ranking</b> <span class="tag">Live</span><br>The 5-factor quality model — same course ranked the same for everyone.</div></div>
+      <div class="phase-row"><div class="phase-num">2</div><div class="pt"><b>Personalized re-rank</b> <span class="tag next">This demo</span><br>Blend the ranking score with your interests, keywords and profile to reorder results.</div></div>
+      <div class="phase-row"><div class="phase-num">3</div><div class="pt"><b>Collaborative filtering</b><br>"Learners like you also took…" — the Netflix / Kaggle approach: find similar learners and recommend what worked for them.</div></div>
+      <div class="phase-row"><div class="phase-num">4</div><div class="pt"><b>Semantic embeddings &amp; fuzzy intent</b><br>Typo-tolerant, meaning-based search so "phyton for begginers" still finds the right course.</div></div>
+
+      <div class="privacy-note"><b>Privacy by design:</b> personalization is opt-in, fully explainable (every "for you" reason is shown), and a learner can reset their profile at any time. Better matches, no black box.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   SAMPLE DATASET — 12 courses with intentional trade-offs
+   ============================================================ */
+const TODAY = new Date('2026-06-24');
+
+const COURSES = [
+  // Strong all-rounder, recently updated
+  { id:1,  title:"Product Management Fundamentals", instructor:"Sarah Whitman", category:"Product Management", difficulty:"Beginner", hours:8,
+    rating:4.8, reviews:3200, learners:96000, completion:64, updated:"2026-04-15", verified:true, authenticity:0.96, flagged:false },
+  // Popular established, slightly lower rating
+  { id:2,  title:"Become a Product Manager: The Complete Guide", instructor:"David Okafor", category:"Product Management", difficulty:"Intermediate", hours:24,
+    rating:4.6, reviews:8900, learners:245000, completion:52, updated:"2025-11-20", verified:true, authenticity:0.94, flagged:false },
+  // EDGE CASE: perfect rating, very few reviews, brand new (cold start)
+  { id:3,  title:"PM Masterclass: Strategy to Launch", instructor:"Elena Petrova", category:"Product Management", difficulty:"Beginner", hours:3.5,
+    rating:5.0, reviews:9, learners:410, completion:80, updated:"2026-06-10", verified:false, authenticity:0.80, flagged:false },
+  // Agile strong
+  { id:4,  title:"Agile Project Management End-to-End", instructor:"Marcus Lee", category:"Agile", difficulty:"Intermediate", hours:12,
+    rating:4.7, reviews:5400, learners:168000, completion:58, updated:"2026-02-28", verified:true, authenticity:0.95, flagged:false },
+  // Scrum very popular
+  { id:5,  title:"Scrum Master Certification Prep (PSM I)", instructor:"Priya Nair", category:"Scrum", difficulty:"Intermediate", hours:18,
+    rating:4.5, reviews:11800, learners:372000, completion:47, updated:"2025-08-05", verified:true, authenticity:0.93, flagged:false },
+  // EDGE CASE: older but very popular -> low freshness
+  { id:6,  title:"Scrum Basics for Teams", instructor:"Tom Becker", category:"Scrum", difficulty:"Beginner", hours:5,
+    rating:4.7, reviews:14500, learners:488000, completion:55, updated:"2022-03-12", verified:true, authenticity:0.92, flagged:false },
+  // Data science big
+  { id:7,  title:"Data Science Bootcamp 2026", instructor:"Aisha Rahman", category:"Data Science", difficulty:"Advanced", hours:40,
+    rating:4.6, reviews:9100, learners:263000, completion:39, updated:"2026-01-18", verified:true, authenticity:0.95, flagged:false },
+  // EDGE CASE: highly rated with thousands of reviews + strong engagement -> should top
+  { id:8,  title:"Python for Everybody", instructor:"Robert Chen", category:"Python", difficulty:"Beginner", hours:16,
+    rating:4.8, reviews:33000, learners:860000, completion:73, updated:"2026-03-01", verified:true, authenticity:0.97, flagged:false },
+  // EDGE CASE: new course with limited data
+  { id:9,  title:"Python Crash Course: Build 5 Apps", instructor:"Lucas Moreau", category:"Python", difficulty:"Beginner", hours:2,
+    rating:4.8, reviews:41, learners:1900, completion:75, updated:"2026-06-05", verified:false, authenticity:0.82, flagged:false },
+  // UX solid
+  { id:10, title:"UX Design Principles & Process", instructor:"Hana Suzuki", category:"UX Design", difficulty:"Beginner", hours:6,
+    rating:4.7, reviews:3600, learners:104000, completion:60, updated:"2026-03-22", verified:true, authenticity:0.94, flagged:false },
+  // EDGE CASE: perfect rating, handful of reviews, but verified niche
+  { id:11, title:"Advanced UX Research Methods", instructor:"Greta Olsen", category:"UX Design", difficulty:"Advanced", hours:4,
+    rating:5.0, reviews:7, learners:240, completion:86, updated:"2026-05-30", verified:true, authenticity:0.90, flagged:false },
+  // EDGE CASE: many reviews, lower rating, older content
+  { id:12, title:"Digital Marketing Mastery", instructor:"Carlos Mendez", category:"Marketing", difficulty:"Intermediate", hours:22,
+    rating:4.4, reviews:19500, learners:612000, completion:36, updated:"2024-06-10", verified:true, authenticity:0.91, flagged:false },
+  // EDGE CASE: review manipulation — inflated rating, fake reviews flagged, unverified
+  { id:13, title:"Crypto Trading Secrets: Get Rich Fast", instructor:"Max Sterling", category:"Finance", difficulty:"Beginner", hours:3,
+    rating:4.9, reviews:1400, learners:9800, completion:18, updated:"2026-05-10", verified:false, authenticity:0.25, flagged:true },
+  // EDGE CASE: genuinely poor + abandoned -> lowest rank (red)
+  { id:14, title:"Learn HTML in 1 Hour", instructor:"Gary Holt", category:"Web Development", difficulty:"Beginner", hours:1,
+    rating:3.0, reviews:2600, learners:52000, completion:10, updated:"2017-08-01", verified:false, authenticity:0.55, flagged:false },
+  // Mediocre middle-of-the-road
+  { id:15, title:"Public Speaking Basics", instructor:"Nadia Brooks", category:"Leadership", difficulty:"Beginner", hours:4,
+    rating:3.9, reviews:2100, learners:60000, completion:33, updated:"2024-09-15", verified:true, authenticity:0.85, flagged:false },
+  // Niche but excellent, smaller audience
+  { id:16, title:"Advanced SQL Performance Optimization", instructor:"Victor Hale", category:"Data Science", difficulty:"Advanced", hours:9,
+    rating:4.9, reviews:900, learners:22000, completion:74, updated:"2026-04-02", verified:true, authenticity:0.95, flagged:false },
+  // Popular hype, very low completion (engagement penalty)
+  { id:17, title:"Millionaire Mindset Mastery", instructor:"Brad Coleman", category:"Finance", difficulty:"Beginner", hours:7,
+    rating:4.6, reviews:8000, learners:380000, completion:9, updated:"2025-10-01", verified:true, authenticity:0.70, flagged:false },
+  // Solid mid-pack staple
+  { id:18, title:"Excel for Business Analysts", instructor:"Linda Park", category:"Business", difficulty:"Intermediate", hours:11,
+    rating:4.5, reviews:6700, learners:210000, completion:49, updated:"2025-09-12", verified:true, authenticity:0.93, flagged:false },
+];
+
+/* ============================================================
+   SCORING — each factor normalized to 0–100, then weighted
+   ============================================================ */
+const DEFAULT_WEIGHTS = { quality:40, popularity:25, engagement:15, freshness:10, trust:10 };
+// live weights (mutable — driven by the "tune the model" sliders, in %)
+let WEIGHTS = { ...DEFAULT_WEIGHTS };
+
+const PRIOR_RATING = 3.7;   // global mean rating used as the Bayesian prior
+const PRIOR_WEIGHT = 120;   // confidence weight (in # of reviews) before we trust the average
+const RATING_FLOOR = 2.5;   // ratings at/below this contribute ~0 quality
+const POP_FLOOR = 80;       // learners that map to ~0 popularity
+const POP_REF   = 1300000;  // learners that map to ~100 popularity
+
+const clamp = (v,min=0,max=100) => Math.max(min, Math.min(max, v));
+const daysSince = (d) => Math.round((TODAY - new Date(d)) / 86400000);
+
+function qualityScore(c){
+  // Review authenticity discounts BOTH the rating (toward the global mean)
+  // and the confidence (effective review count) — so fake reviews can't inflate quality.
+  const effRating  = c.authenticity * c.rating + (1 - c.authenticity) * PRIOR_RATING;
+  const effReviews = c.reviews * c.authenticity;
+  const bayes = (effReviews * effRating + PRIOR_WEIGHT * PRIOR_RATING) / (effReviews + PRIOR_WEIGHT);
+  return clamp(((bayes - RATING_FLOOR) / (5 - RATING_FLOOR)) * 100);
+}
+function popularityScore(c){
+  // log scale: a handful of learners ≈ 0, ~1.3M learners ≈ 100
+  return clamp(((Math.log10(c.learners + 1) - Math.log10(POP_FLOOR)) /
+                (Math.log10(POP_REF) - Math.log10(POP_FLOOR))) * 100);
+}
+function engagementScore(c){
+  return clamp(c.completion); // completion rate already 0–100
+}
+function freshnessScore(c){
+  const days = daysSince(c.updated);
+  if (days <= 30) return 100;            // recently refreshed
+  return clamp(100 - ((days - 30) / 1065) * 100); // linear decay, ~0 at 3 years
+}
+function trustScore(c){
+  return clamp((c.verified ? 50 : 15) + c.authenticity * 50);
+}
+
+// Factor scores don't depend on weights — compute them once.
+function computeFactors(c){
+  return {
+    quality: qualityScore(c),
+    popularity: popularityScore(c),
+    engagement: engagementScore(c),
+    freshness: freshnessScore(c),
+    trust: trustScore(c),
+  };
+}
+// Final score uses the CURRENT (possibly tuned) weights, normalized to sum to 1.
+function finalScore(f){
+  const w = WEIGHTS;
+  const sum = w.quality + w.popularity + w.engagement + w.freshness + w.trust || 1;
+  return (f.quality*w.quality + f.popularity*w.popularity + f.engagement*w.engagement
+        + f.freshness*w.freshness + f.trust*w.trust) / sum;
+}
+
+COURSES.forEach(c => c.factors = computeFactors(c));
+
+/* ============================================================
+   PERSONALIZATION (Phase 2) — "is it good FOR YOU?"
+   In production these signals come from cookies, profile,
+   historical interests, keywords and client metadata.
+   ============================================================ */
+const USER = {
+  name: "Alex Morgan",
+  track: "Aspiring Product Manager",
+  // historical interests (category affinity 0–1) — derived from views/enrollments
+  interests: { "Product Management":1.0, "Agile":0.75, "Scrum":0.6, "UX Design":0.55, "Data Science":0.4, "Business":0.4 },
+  // keywords from past searches
+  keywords: ["product","strategy","roadmap","agile","ux"],
+  // collaborative signal: courses that "learners like you" completed
+  peersTook: [4, 10, 16, 2],
+};
+
+function personalScore(c){
+  let s = 0;
+  s += (USER.interests[c.category] || 0) * 55;                 // historical interest affinity
+  const hay = (c.title + " " + c.category).toLowerCase();
+  if (USER.keywords.some(k => hay.includes(k))) s += 20;        // matches search history
+  if (USER.peersTook.includes(c.id)) s += 25;                  // collaborative: people like you
+  return clamp(s);
+}
+function personalReason(c){
+  if (USER.peersTook.includes(c.id)) return "Learners like you enrolled in this";
+  const aff = USER.interests[c.category] || 0;
+  if (aff >= 0.6) return "Matches your interest in " + c.category;
+  const hay = (c.title + " " + c.category).toLowerCase();
+  if (USER.keywords.some(k => hay.includes(k))) return "Based on your search history";
+  if (aff > 0) return "Related to your learning track";
+  return null;
+}
+// Symbiosis: blend the content ranking score with the personalization score.
+function personalizedFinal(c){ return 0.65 * finalScore(c.factors) + 0.35 * personalScore(c); }
+
+/* ============================================================
+   FUZZY SEARCH — typo-tolerant matching (Phase 4 preview)
+   ============================================================ */
+const VOCAB = (() => {
+  const s = new Set();
+  COURSES.forEach(c => (c.title + " " + c.category + " " + c.instructor)
+    .toLowerCase().split(/[^a-z0-9]+/).forEach(w => { if (w.length >= 3) s.add(w); }));
+  return [...s];
+})();
+function levenshtein(a, b){
+  // Optimal String Alignment (Damerau) distance — counts an adjacent
+  // letter swap (e.g. "scurm" → "scrum") as a single edit.
+  const m = a.length, n = b.length;
+  if (!m) return n; if (!n) return m;
+  const d = Array.from({length:m+1}, ()=>new Array(n+1).fill(0));
+  for (let i=0;i<=m;i++) d[i][0]=i;
+  for (let j=0;j<=n;j++) d[0][j]=j;
+  for (let i=1;i<=m;i++){
+    for (let j=1;j<=n;j++){
+      const cost = a[i-1]===b[j-1] ? 0 : 1;
+      d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+cost);
+      if (i>1 && j>1 && a[i-1]===b[j-2] && a[i-2]===b[j-1])
+        d[i][j] = Math.min(d[i][j], d[i-2][j-2]+1);
+    }
+  }
+  return d[m][n];
+}
+let searchCorrection = null; // {original, corrected} when we auto-corrected
+function correctQuery(q){
+  searchCorrection = null;
+  if (!q) return "";
+  const tokens = q.toLowerCase().split(/\s+/).filter(Boolean);
+  let changed = false;
+  const out = tokens.map(t => {
+    if (t.length < 3) return t;
+    if (VOCAB.some(w => w.includes(t))) return t;       // already matches something
+    let best = null, bestD = 99;
+    for (const w of VOCAB){ const d = levenshtein(t, w); if (d < bestD){ bestD = d; best = w; } }
+    const thresh = t.length >= 6 ? 2 : 1;
+    if (best && bestD <= thresh){ changed = true; return best; }
+    return t;
+  });
+  const corrected = out.join(" ");
+  if (changed) searchCorrection = { original: q, corrected };
+  return corrected;
+}
+
+/* ============================================================
+   STRENGTH BANDS
+   ============================================================ */
+function band(score){
+  if (score >= 90) return { label:"Highly Recommended", color:"var(--green)", bg:"var(--green-bg)" };
+  if (score >= 75) return { label:"Strong Match",       color:"var(--blue)",  bg:"var(--blue-bg)" };
+  if (score >= 60) return { label:"Good Option",        color:"var(--yellow)",bg:"var(--yellow-bg)" };
+  if (score >= 40) return { label:"Moderate Relevance", color:"var(--orange)",bg:"var(--orange-bg)" };
+  return            { label:"Low Relevance",     color:"var(--red)",   bg:"var(--red-bg)" };
+}
+
+/* ============================================================
+   FORMATTING HELPERS
+   ============================================================ */
+function fmtNum(n){
+  if (n >= 1000000) return (n/1000000).toFixed(n%1000000===0?0:1)+"M";
+  if (n >= 1000) return (n/1000).toFixed(n%1000===0?0:1)+"k";
+  return ""+n;
+}
+function fmtDate(d){
+  return new Date(d).toLocaleDateString('en-US', { month:'short', year:'numeric' });
+}
+function relUpdate(d){
+  const days = daysSince(d);
+  if (days <= 31) return "Updated this month";
+  const months = Math.round(days/30);
+  if (months < 12) return `Updated ${months} mo ago`;
+  const years = (days/365);
+  return `Updated ${years.toFixed(1)} yr ago`;
+}
+function fmtHours(h){ return Number.isInteger(h) ? `${h}h` : `${h}h`; }
+function avatarColor(name){
+  const colors = ["#6d5bf0","#2bb3c0","#e0992b","#29a06b","#e0607a","#8b5bf0","#2563eb","#d2691e"];
+  let s=0; for (const ch of name) s += ch.charCodeAt(0);
+  return colors[s % colors.length];
+}
+function initials(name){ return name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase(); }
+
+function starsSVG(rating){
+  let out = '<span class="stars">';
+  for (let i=1;i<=5;i++){
+    const fill = rating >= i ? 1 : (rating >= i-0.5 ? 0.5 : 0);
+    const id = 'g'+i+Math.random().toString(36).slice(2,7);
+    if (fill === 0.5){
+      out += `<svg viewBox="0 0 24 24"><defs><linearGradient id="${id}"><stop offset="50%" stop-color="#f5a623"/><stop offset="50%" stop-color="#dfe1ea"/></linearGradient></defs><path fill="url(#${id})" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+    } else {
+      out += `<svg viewBox="0 0 24 24"><path fill="${fill?'#f5a623':'#dfe1ea'}" d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+    }
+  }
+  return out + '</span>';
+}
+
+/* ============================================================
+   STATE + FILTERS
+   ============================================================ */
+const state = {
+  search:"",
+  category:"All",
+  difficulty:"All",
+  duration:"All",
+  minRating:0,
+  verifiedOnly:false,
+  recentOnly:false,
+  personalize:false,
+  sort:"recommended",
+};
+
+const CATEGORIES = ["All", ...Array.from(new Set(COURSES.map(c=>c.category)))];
+const DIFFICULTIES = ["All","Beginner","Intermediate","Advanced"];
+const DURATIONS = [
+  {key:"All", label:"Any length"},
+  {key:"short", label:"Under 3h"},
+  {key:"medium", label:"3–10h"},
+  {key:"long", label:"10h+"},
+];
+
+function inDuration(h, key){
+  if (key==="short") return h < 3;
+  if (key==="medium") return h >= 3 && h <= 10;
+  if (key==="long") return h > 10;
+  return true;
+}
+
+function applyFilters(){
+  const cq = correctQuery(state.search);           // typo-tolerant query
+  const qTokens = cq ? cq.split(/\s+/).filter(Boolean) : [];
+
+  let list = COURSES.filter(c=>{
+    if (state.category!=="All" && c.category!==state.category) return false;
+    if (state.difficulty!=="All" && c.difficulty!==state.difficulty) return false;
+    if (!inDuration(c.hours, state.duration)) return false;
+    if (c.rating < state.minRating) return false;
+    if (state.verifiedOnly && !c.verified) return false;
+    if (state.recentOnly && daysSince(c.updated) > 90) return false;
+    if (qTokens.length){
+      const hay = (c.title+" "+c.instructor+" "+c.category).toLowerCase();
+      if (!qTokens.every(t => hay.includes(t))) return false;
+    }
+    return true;
+  });
+
+  // sorting
+  const s = state.sort;
+  list.sort((a,b)=>{
+    if (s==="recommended"){
+      const fa = state.personalize ? personalizedFinal(a) : finalScore(a.factors);
+      const fb = state.personalize ? personalizedFinal(b) : finalScore(b.factors);
+      if (fb !== fa) return fb - fa;
+      // tie-breakers from the doc: quality, engagement, recency
+      if (b.factors.quality !== a.factors.quality) return b.factors.quality - a.factors.quality;
+      if (b.factors.engagement !== a.factors.engagement) return b.factors.engagement - a.factors.engagement;
+      return new Date(b.updated) - new Date(a.updated);
+    }
+    if (s==="rating")  return b.rating - a.rating || b.reviews - a.reviews;
+    if (s==="popular") return b.learners - a.learners;
+    if (s==="engaged") return b.completion - a.completion;
+    if (s==="newest")  return new Date(b.updated) - new Date(a.updated);
+    if (s==="reviewed")return b.reviews - a.reviews;
+    return 0;
+  });
+  return list;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+// Builds the recommendation breakdown shown inside the modal.
+function whyPanelHTML(c){
+  const sc = c.factors;
+  const finalRaw = finalScore(sc);
+  const b = band(finalRaw);
+  const final = Math.round(finalRaw);
+  const wpct = normalizedWeights();
+  const scoreLine = (name, val, color, weight, note) => `
+    <div class="score-line">
+      <div class="sl-head">
+        <span class="sl-name"><span class="dot" style="background:${color}"></span>${name} <span class="wt">${weight}</span></span>
+        <span class="sl-val">${Math.round(val)}<small>/100</small></span>
+      </div>
+      <div class="bar"><i style="width:${Math.round(val)}%;background:${color}"></i></div>
+      <div class="sl-note">${note}</div>
+    </div>`;
+  return `
+    <div class="why-formula"><b>Final = ${wpct.quality}%·Quality + ${wpct.popularity}%·Popularity + ${wpct.engagement}%·Engagement + ${wpct.freshness}%·Freshness + ${wpct.trust}%·Trust.</b> Each factor is normalized to 0–100, then weighted.</div>
+    ${scoreLine("Quality", sc.quality, "var(--q)", wpct.quality+"%", `Rating ${c.rating.toFixed(1)} from ${fmtNum(c.reviews)} reviews${c.authenticity<0.6?`, discounted for low review authenticity (${Math.round(c.authenticity*100)}%)`:`, weighted by review confidence`}.`)}
+    ${scoreLine("Popularity", sc.popularity, "var(--p)", wpct.popularity+"%", `${fmtNum(c.learners)} enrolled learners (log scale) — market validation.`)}
+    ${scoreLine("Engagement", sc.engagement, "var(--e)", wpct.engagement+"%", `${c.completion}% completion rate — evidence of real learner value.`)}
+    ${scoreLine("Freshness", sc.freshness, "var(--f)", wpct.freshness+"%", `${relUpdate(c.updated)} — decays as content ages.`)}
+    ${scoreLine("Trust", sc.trust, "var(--t)", wpct.trust+"%", `${c.verified?"Verified instructor":"Unverified instructor"} · ${Math.round(c.authenticity*100)}% review authenticity${c.flagged?" · flagged for review":""}.`)}
+    <div class="why-total">
+      <span class="wt-l">Final recommendation score</span>
+      <span class="wt-r" style="color:${b.color}">${final} <span style="font-size:12px;font-weight:700">/ 100</span></span>
+    </div>
+    <div class="why-expl">${explanation(c, sc, b)}</div>
+    ${state.personalize ? `
+    <div class="why-personal">
+      <div class="wph"><span>✦ Personalized for ${USER.name}</span><span>${Math.round(personalScore(c))}/100</span></div>
+      ${personalReason(c) ? `<b>${personalReason(c)}.</b> ` : ``}Your "For you" rank blends <b>65% content quality</b> with <b>35% personalization</b> (interests, search history and what similar learners completed) — so a great course that fits your goals rises, without breaking the underlying quality model.
+    </div>` : ``}`;
+}
+
+function cardHTML(c){
+  const sc = c.factors;
+  const finalRaw = finalScore(sc);
+  const b = band(finalRaw);
+  const final = Math.round(finalRaw);
+
+  const isNew = daysSince(c.updated) <= 30;
+  const isLimited = c.reviews < 100;
+  const pReason = state.personalize ? personalReason(c) : null;
+  const showForYou = state.personalize && personalScore(c) >= 35;
+  const pills =
+    (showForYou ? `<span class="status-pill foryou">★ For you</span>` : ``) +
+    (c.flagged ? `<span class="status-pill flagged" title="Flagged for review-authenticity check">⚠ Under review</span>` : ``) +
+    (isNew ? `<span class="status-pill new">New</span>` : ``) +
+    (isLimited ? `<span class="status-pill limited">Limited reviews</span>` : ``);
+
+  return `
+  <article class="card" data-id="${c.id}">
+    <div class="card-top">
+      <span class="cat-tag">${c.category}</span>
+      <span class="diff-tag">${c.difficulty} · ${fmtHours(c.hours)}</span>
+      ${pills}
+    </div>
+
+    <div class="card-body">
+      <h3>${c.title}</h3>
+      <div class="instructor">
+        <span class="avatar" style="background:${avatarColor(c.instructor)}">${initials(c.instructor)}</span>
+        ${c.instructor}
+        ${c.verified ? `<span class="verified" title="Verified instructor"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1l2.4 1.8 3 .1 1 2.8 2.4 1.7-.9 2.9.9 2.9-2.4 1.7-1 2.8-3 .1L12 23l-2.4-1.8-3-.1-1-2.8L3.2 16.6l.9-2.9-.9-2.9 2.4-1.7 1-2.8 3-.1L12 1z"/><path d="M10.6 14.6l-2.2-2.2-1.4 1.4 3.6 3.6 6-6-1.4-1.4z" fill="#fff"/></svg>Verified</span>` : ``}
+      </div>
+
+      <div class="rating-row">
+        ${starsSVG(c.rating)}
+        <span class="rating-num">${c.rating.toFixed(1)}</span>
+        <span class="reviews-num">(${fmtNum(c.reviews)} review${c.reviews===1?'':'s'})</span>
+      </div>
+
+      <div class="rec-banner" style="background:${b.bg};border-color:${b.color};color:${b.color}">
+        <span class="rec-score">${final}<small>/100</small></span>
+        <span class="rec-sep"></span>
+        <span class="rec-level">${b.label}<br><span style="font-weight:600;font-size:10.5px;opacity:.85">Recommendation score</span></span>
+        <span class="rec-info" data-info="1" title="How is this calculated?">i</span>
+      </div>
+
+      ${pReason ? `<div class="foryou-line">✦ ${pReason}</div>` : ``}
+
+      <div class="stats">
+        <div class="stat"><div class="sk">Learners</div><div class="sv">${fmtNum(c.learners)}</div></div>
+        <div class="stat"><div class="sk">Completion</div><div class="sv">${c.completion}<small>%</small></div></div>
+        <div class="stat"><div class="sk">Updated</div><div class="sv" style="font-size:13px">${fmtDate(c.updated)}</div></div>
+      </div>
+    </div>
+
+    <div class="card-foot">
+      <button class="why-btn" data-why="${c.id}">
+        Why is this recommended?
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </article>`;
+}
+
+function explanation(c, sc, b){
+  const parts = [];
+  if (c.flagged) parts.push("its reviews failed authenticity checks, so the inflated rating is discounted and trust is heavily penalized");
+  if (sc.quality >= 88) parts.push("its rating is strongly backed by genuine review volume");
+  else if (c.reviews < 100) parts.push("its high rating comes from very few reviews, so quality confidence is limited");
+  else if (sc.quality < 45) parts.push("the rating itself is weak across many reviews");
+  else parts.push("it has reasonably validated quality");
+
+  if (sc.popularity >= 88) parts.push("large enrollment confirms demand");
+  else if (sc.popularity < 45) parts.push("enrollment is still small");
+
+  if (sc.engagement <= 20) parts.push("very few learners actually complete it, a strong negative signal");
+  else if (sc.engagement >= 70) parts.push("strong completion shows learners finish it");
+  else if (sc.engagement < 40) parts.push("completion is on the lower side");
+
+  if (sc.freshness <= 20) parts.push("the content is outdated, which drags the score down");
+  else if (sc.freshness >= 98) parts.push("it was just refreshed");
+
+  if (!c.verified && !c.flagged) parts.push("the instructor isn't verified yet, capping trust");
+
+  const lead = `Rated <b>${b.label}</b>. This course ranks where it does because `;
+  return lead + parts.slice(0,3).join(", ") + ".";
+}
+
+// current weights expressed as integer % summing to 100 (for display)
+function normalizedWeights(){
+  const w = WEIGHTS;
+  const sum = w.quality + w.popularity + w.engagement + w.freshness + w.trust || 1;
+  const r = {};
+  for (const k of ["quality","popularity","engagement","freshness","trust"]) r[k] = Math.round(w[k]/sum*100);
+  return r;
+}
+
+function render(){
+  const list = applyFilters();
+  const grid = document.getElementById('grid');
+  document.getElementById('count').innerHTML = `<b>${list.length}</b> course${list.length!==1?'s':''} found`;
+
+  if (list.length === 0){
+    grid.innerHTML = `<div class="empty"><div class="em-icon">🔍</div><h3>No courses match your filters</h3><p>Try removing a filter or broadening your search.</p></div>`;
+  } else {
+    grid.innerHTML = list.map(cardHTML).join('');
+  }
+  renderActiveFilters();
+  renderInsight(list);
+  renderSearchNote();
+}
+
+function renderSearchNote(){
+  const el = document.getElementById('searchNote');
+  el.innerHTML = searchCorrection
+    ? `🔎 Showing results for <b>“${searchCorrection.corrected}”</b> &nbsp;·&nbsp; auto-corrected from your search “${searchCorrection.original}” (fuzzy matching).`
+    : "";
+}
+
+/* Comparison insight: how the multi-signal model differs from naive "rating only". */
+function renderInsight(list){
+  const el = document.getElementById('insight');
+  if (state.sort !== "recommended" || list.length < 3){ el.innerHTML = ""; return; }
+
+  if (state.personalize){
+    const top = list[0];
+    el.innerHTML = `<span class="ic">✦</span><div class="it">
+      <b>Personalized for ${USER.name}</b> (${USER.track}). Results are re-ranked from your interests, search history and what <span class="hl">similar learners</span> completed — blended 65% / 35% with the quality model, so personalization never surfaces a weak course.
+      Top pick for you: <span class="hl">${top.title}</span>.
+    </div>`;
+    return;
+  }
+
+  // What would rank #1 if we sorted purely by rating (then review count)?
+  const byRating = [...list].sort((a,b)=> b.rating - a.rating || b.reviews - a.reviews);
+  const ratingTop = byRating[0];
+  const recTop = list[0]; // already sorted by recommended
+  const recPosOfRatingTop = list.findIndex(c=>c.id===ratingTop.id) + 1;
+
+  let html = "";
+  if (ratingTop.id !== recTop.id){
+    html = `<span class="ic">⚖️</span><div class="it">
+      Sorted by <b>rating alone</b>, <span class="hl">${ratingTop.title}</span>
+      (${ratingTop.rating.toFixed(1)}★ from just ${fmtNum(ratingTop.reviews)} review${ratingTop.reviews===1?'':'s'}) would rank <b>#1</b>.
+      The recommendation model places it at <b>#${recPosOfRatingTop}</b> and surfaces
+      <span class="hl">${recTop.title}</span> instead — because ${fmtNum(recTop.reviews)} reviews, ${recTop.completion}% completion and verified trust make its quality far more <b>proven</b>.
+    </div>`;
+  } else {
+    const flagged = list.filter(c=>c.flagged).length;
+    const outdated = list.filter(c=>c.factors.freshness <= 20).length;
+    const bits = [];
+    if (flagged) bits.push(`${flagged} flagged for review manipulation`);
+    if (outdated) bits.push(`${outdated} demoted for outdated content`);
+    html = `<span class="ic">✅</span><div class="it">
+      Top pick <span class="hl">${recTop.title}</span> leads on quality, popularity and engagement together.
+      ${bits.length ? `The model also protects results: <b>${bits.join(" · ")}</b>.` : `Ratings, reviews, completion, freshness and trust are combined so no single signal dominates.`}
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderActiveFilters(){
+  const wrap = document.getElementById('activeFilters');
+  const tags = [];
+  if (state.search) tags.push(["search", `“${state.search}”`]);
+  if (state.category!=="All") tags.push(["category", state.category]);
+  if (state.difficulty!=="All") tags.push(["difficulty", state.difficulty]);
+  if (state.duration!=="All") tags.push(["duration", DURATIONS.find(d=>d.key===state.duration).label]);
+  if (state.minRating>0) tags.push(["minRating", `Rating ${state.minRating}+`]);
+  if (state.verifiedOnly) tags.push(["verifiedOnly", "Verified instructor"]);
+  if (state.recentOnly) tags.push(["recentOnly", "Recently updated"]);
+
+  if (tags.length === 0){ wrap.innerHTML = ""; return; }
+  wrap.innerHTML =
+    `<span class="af-label">Active filters</span>` +
+    tags.map(([k,v]) =>
+      `<span class="afilter">${v}<button data-clear="${k}" aria-label="Remove filter">×</button></span>`).join('') +
+    `<button class="af-clear" id="afClearAll">Clear all</button>`;
+}
+
+/* ============================================================
+   BUILD FILTER CONTROLS
+   ============================================================ */
+function buildChips(containerId, items, getKey, getLabel, stateKey){
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map(it=>{
+    const key = getKey(it), label = getLabel(it);
+    const active = state[stateKey]===key ? ' active' : '';
+    return `<button class="chip${active}" data-key="${key}">${label}</button>`;
+  }).join('');
+  el.querySelectorAll('.chip').forEach(chip=>{
+    chip.addEventListener('click', ()=>{
+      state[stateKey] = chip.dataset.key;
+      el.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      render();
+    });
+  });
+}
+
+buildChips('catChips', CATEGORIES, x=>x, x=>x, 'category');
+buildChips('diffChips', DIFFICULTIES, x=>x, x=>x, 'difficulty');
+buildChips('durChips', DURATIONS, d=>d.key, d=>d.label, 'duration');
+
+/* ============================================================
+   EVENTS
+   ============================================================ */
+const searchEl = document.getElementById('search');
+searchEl.addEventListener('input', e=>{
+  state.search = e.target.value.trim();
+  document.getElementById('clearSearch').style.display = state.search ? 'block':'none';
+  render();
+});
+document.getElementById('clearSearch').addEventListener('click', ()=>{
+  searchEl.value=""; state.search=""; document.getElementById('clearSearch').style.display='none'; render();
+});
+
+document.getElementById('minRating').addEventListener('change', e=>{ state.minRating = parseFloat(e.target.value); render(); });
+document.getElementById('sort').addEventListener('change', e=>{ state.sort = e.target.value; render(); });
+
+function bindToggle(id, key){
+  const el = document.getElementById(id);
+  el.addEventListener('click', ()=>{
+    state[key] = !state[key];
+    el.classList.toggle('on', state[key]);
+    render();
+  });
+}
+bindToggle('verifiedToggle','verifiedOnly');
+bindToggle('recentToggle','recentOnly');
+
+function renderProfileBox(){
+  const el = document.getElementById('profileBox');
+  if (!state.personalize){ el.hidden = true; updateProfileUI(); return; }
+  el.hidden = false;
+  const top = Object.entries(USER.interests).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k])=>k);
+  el.innerHTML =
+    `<div class="pid"><span class="pav">${initials(USER.name)}</span>
+       <div><div class="pname">${USER.name}</div><div class="ptrack">${USER.track}</div></div></div>
+     <div class="pchips">${top.map(k=>`<span class="pchip">${k}</span>`).join('')}<span class="pchip">+ search history</span></div>`;
+  updateProfileUI();
+}
+
+function updateProfileUI(){
+  const btn = document.getElementById('profilePersonalizeBtn');
+  const profileBtn = document.getElementById('profileBtn');
+  if (!btn) return;
+  if (state.personalize){
+    btn.textContent = '✓ Personalization on';
+    btn.classList.add('on');
+    profileBtn.classList.add('open');
+  } else {
+    btn.textContent = 'Personalize results for me';
+    btn.classList.remove('on');
+    profileBtn.classList.remove('open');
+  }
+}
+
+function setPersonalize(on){
+  state.personalize = on;
+  document.getElementById('personalizeToggle').classList.toggle('on', on);
+  renderProfileBox();
+  render();
+}
+
+function buildProfileMenu(){
+  const chips = Object.entries(USER.interests).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([k])=>`<span class="pchip">${k}</span>`).join('');
+  document.getElementById('profileMenuChips').innerHTML = chips;
+  document.getElementById('profileAv').textContent = initials(USER.name);
+  document.getElementById('profileName').textContent = USER.name.split(' ')[0];
+  document.getElementById('profileRole').textContent = USER.track.replace('Aspiring ','');
+}
+
+const profileMenu = document.getElementById('profileMenu');
+document.getElementById('profileBtn').addEventListener('click', e=>{
+  e.stopPropagation();
+  profileMenu.classList.toggle('show');
+});
+document.getElementById('profilePersonalizeBtn').addEventListener('click', ()=>{
+  setPersonalize(!state.personalize);
+  profileMenu.classList.remove('show');
+});
+document.getElementById('profileDataBtn').addEventListener('click', ()=>{
+  profileMenu.classList.remove('show');
+  dataModal.classList.add('show');
+});
+document.addEventListener('click', e=>{
+  if (!e.target.closest('.profile-wrap')) profileMenu.classList.remove('show');
+});
+
+document.getElementById('personalizeToggle').addEventListener('click', ()=>{
+  setPersonalize(!state.personalize);
+});
+
+function resetAllFilters(){
+  Object.assign(state,{search:"",category:"All",difficulty:"All",duration:"All",minRating:0,verifiedOnly:false,recentOnly:false});
+  searchEl.value=""; document.getElementById('clearSearch').style.display='none';
+  document.getElementById('minRating').value="0";
+  document.getElementById('verifiedToggle').classList.remove('on');
+  document.getElementById('recentToggle').classList.remove('on');
+  buildChips('catChips', CATEGORIES, x=>x, x=>x, 'category');
+  buildChips('diffChips', DIFFICULTIES, x=>x, x=>x, 'difficulty');
+  buildChips('durChips', DURATIONS, d=>d.key, d=>d.label, 'duration');
+  render();
+}
+document.getElementById('resetFilters').addEventListener('click', resetAllFilters);
+
+// remove individual active filter / clear all
+document.getElementById('activeFilters').addEventListener('click', e=>{
+  if (e.target.id === "afClearAll"){ resetAllFilters(); return; }
+  const k = e.target.dataset.clear;
+  if (!k) return;
+  if (k==="search"){ state.search=""; searchEl.value=""; document.getElementById('clearSearch').style.display='none'; }
+  else if (k==="category"){ state.category="All"; }
+  else if (k==="difficulty"){ state.difficulty="All"; }
+  else if (k==="duration"){ state.duration="All"; }
+  else if (k==="minRating"){ state.minRating=0; document.getElementById('minRating').value="0"; }
+  else if (k==="verifiedOnly"){ state.verifiedOnly=false; document.getElementById('verifiedToggle').classList.remove('on'); }
+  else if (k==="recentOnly"){ state.recentOnly=false; document.getElementById('recentToggle').classList.remove('on'); }
+  buildChips('catChips', CATEGORIES, x=>x, x=>x, 'category');
+  buildChips('diffChips', DIFFICULTIES, x=>x, x=>x, 'difficulty');
+  buildChips('durChips', DURATIONS, d=>d.key, d=>d.label, 'duration');
+  render();
+});
+
+// methodology modal
+const modal = document.getElementById('methodModal');
+document.getElementById('methodBtn').addEventListener('click', ()=> modal.classList.add('show'));
+document.getElementById('closeModal').addEventListener('click', ()=> modal.classList.remove('show'));
+modal.addEventListener('click', e=>{ if (e.target===modal) modal.classList.remove('show'); });
+
+// per-course breakdown modal
+const whyModal = document.getElementById('whyModal');
+function openWhy(c){
+  document.getElementById('whyTitle').textContent = c.title;
+  document.getElementById('whySub').textContent = c.instructor + ' · ' + c.category;
+  document.getElementById('whyBody').innerHTML = whyPanelHTML(c);
+  whyModal.classList.add('show');
+}
+document.getElementById('whyClose').addEventListener('click', ()=> whyModal.classList.remove('show'));
+whyModal.addEventListener('click', e=>{ if (e.target===whyModal) whyModal.classList.remove('show'); });
+
+// data & personalization modal
+const dataModal = document.getElementById('dataModal');
+document.getElementById('dataBtn').addEventListener('click', ()=> dataModal.classList.add('show'));
+document.getElementById('dataClose').addEventListener('click', ()=> dataModal.classList.remove('show'));
+dataModal.addEventListener('click', e=>{ if (e.target===dataModal) dataModal.classList.remove('show'); });
+
+// card interactions (event delegation)
+document.getElementById('grid').addEventListener('click', e=>{
+  if (e.target.closest('[data-info]')){ modal.classList.add('show'); return; }
+  const btn = e.target.closest('[data-why]');
+  if (!btn) return;
+  const c = COURSES.find(x=>x.id === +btn.dataset.why);
+  if (c) openWhy(c);
+});
+
+// close any modal on Escape
+// demo modal
+const demoModal = document.getElementById('demoModal');
+function openDemoModal(){ demoModal.classList.add('show'); }
+document.getElementById('demoBtn').addEventListener('click', openDemoModal);
+document.getElementById('demoFootBtn').addEventListener('click', openDemoModal);
+document.getElementById('demoLearnMore').addEventListener('click', openDemoModal);
+document.getElementById('demoClose').addEventListener('click', ()=> demoModal.classList.remove('show'));
+demoModal.addEventListener('click', e=>{ if (e.target===demoModal) demoModal.classList.remove('show'); });
+document.getElementById('demoDismiss').addEventListener('click', ()=>{
+  document.getElementById('demoBanner').classList.add('hidden');
+  sessionStorage.setItem('demoBannerDismissed','1');
+});
+if (sessionStorage.getItem('demoBannerDismissed')) document.getElementById('demoBanner').classList.add('hidden');
+
+document.addEventListener('keydown', e=>{ if (e.key==='Escape'){ modal.classList.remove('show'); whyModal.classList.remove('show'); dataModal.classList.remove('show'); demoModal.classList.remove('show'); } });
+
+// mobile filters
+document.getElementById('openFilters').addEventListener('click', ()=> document.getElementById('filters').classList.add('mobile-open'));
+document.getElementById('applyMobile').addEventListener('click', ()=> document.getElementById('filters').classList.remove('mobile-open'));
+
+/* ============================================================
+   WEIGHT TUNING (sells the model as a tunable hypothesis)
+   ============================================================ */
+const FACTORS = [
+  {key:'quality',    label:'Quality',    color:'var(--q)'},
+  {key:'popularity', label:'Popularity', color:'var(--p)'},
+  {key:'engagement', label:'Engagement', color:'var(--e)'},
+  {key:'freshness',  label:'Freshness',  color:'var(--f)'},
+  {key:'trust',      label:'Trust',      color:'var(--t)'},
+];
+const PRESETS = [
+  {name:'Quality-first', w:{quality:40,popularity:25,engagement:15,freshness:10,trust:10}},
+  {name:'Outcome-focused', w:{quality:30,popularity:15,engagement:35,freshness:10,trust:10}},
+  {name:'New-content discovery', w:{quality:30,popularity:15,engagement:10,freshness:35,trust:10}},
+  {name:'Trust & safety', w:{quality:30,popularity:15,engagement:10,freshness:10,trust:35}},
+  {name:'Popularity-led', w:{quality:25,popularity:45,engagement:15,freshness:10,trust:5}},
+];
+
+function buildWeightSliders(){
+  const grid = document.getElementById('wpGrid');
+  grid.innerHTML = FACTORS.map(f=>`
+    <div class="wrow">
+      <div class="wlbl">
+        <span class="wname"><span class="wdot" style="background:${f.color}"></span>${f.label}</span>
+        <span class="wval" data-wval="${f.key}"></span>
+      </div>
+      <input type="range" min="0" max="60" step="1" value="${WEIGHTS[f.key]}" data-wkey="${f.key}">
+    </div>`).join('');
+  grid.querySelectorAll('input[type=range]').forEach(inp=>{
+    inp.addEventListener('input', ()=>{
+      WEIGHTS[inp.dataset.wkey] = +inp.value;
+      updateWeightLabels(); render();
+    });
+  });
+  document.getElementById('wpPresets').innerHTML =
+    PRESETS.map((p,i)=>`<button class="wp-preset" data-preset="${i}">${p.name}</button>`).join('');
+  document.getElementById('wpPresets').querySelectorAll('.wp-preset').forEach(btn=>{
+    btn.addEventListener('click', ()=> applyWeights(PRESETS[+btn.dataset.preset].w));
+  });
+  updateWeightLabels();
+}
+function updateWeightLabels(){
+  const n = normalizedWeights();
+  document.querySelectorAll('[data-wval]').forEach(el=>{ el.textContent = n[el.dataset.wval] + '%'; });
+}
+function applyWeights(w){
+  WEIGHTS = { ...w };
+  document.querySelectorAll('#wpGrid input[type=range]').forEach(inp=>{ inp.value = WEIGHTS[inp.dataset.wkey]; });
+  updateWeightLabels(); render();
+}
+document.getElementById('tuneBtn').addEventListener('click', ()=>{
+  const panel = document.getElementById('weightsPanel');
+  const open = panel.classList.toggle('open');
+  document.getElementById('tuneBtn').classList.toggle('active', open);
+});
+document.getElementById('wpReset').addEventListener('click', ()=> applyWeights(DEFAULT_WEIGHTS));
+
+buildWeightSliders();
+buildProfileMenu();
+renderProfileBox();
+
+// initial paint
+render();
+</script>
+</body>
+</html>
